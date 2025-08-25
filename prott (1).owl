@@ -1,0 +1,429 @@
+@prefix : <http://example.org/retail#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+################################################################
+# Ontology header
+################################################################
+:RetailEcommerce a owl:Ontology ;
+    rdfs:comment "Retail / e-commerce ontology with classes, properties, individuals and inference-friendly axioms."@en ;
+    owl:versionInfo "1.0" .
+
+################################################################
+# Classes (12 top-level classes) and 3 subclasses each
+################################################################
+
+# 1. Product & subclasses
+:Product a owl:Class .
+:Electronics a owl:Class ; rdfs:subClassOf :Product .
+:Clothing a owl:Class ; rdfs:subClassOf :Product .
+:HomeAppliance a owl:Class ; rdfs:subClassOf :Product .
+
+# 2. Category (product taxonomy)
+:Category a owl:Class .
+:TechCategory a owl:Class ; rdfs:subClassOf :Category .
+:ApparelCategory a owl:Class ; rdfs:subClassOf :Category .
+:KitchenCategory a owl:Class ; rdfs:subClassOf :Category .
+
+# 3. Customer & subclasses
+:Customer a owl:Class .
+:RegularCustomer a owl:Class ; rdfs:subClassOf :Customer .
+:PremiumCustomer a owl:Class ; rdfs:subClassOf :Customer .
+:GuestCustomer a owl:Class ; rdfs:subClassOf :Customer .
+
+# 4. Order & subclasses
+:Order a owl:Class .
+:PendingOrder a owl:Class ; rdfs:subClassOf :Order .
+:ShippedOrder a owl:Class ; rdfs:subClassOf :Order .
+:DeliveredOrder a owl:Class ; rdfs:subClassOf :Order .
+
+# 5. Payment & subclasses
+:Payment a owl:Class .
+:CreditCardPayment a owl:Class ; rdfs:subClassOf :Payment .
+:PayPalPayment a owl:Class ; rdfs:subClassOf :Payment .
+:GiftCardPayment a owl:Class ; rdfs:subClassOf :Payment .
+
+# 6. Shipment & subclasses
+:Shipment a owl:Class .
+:StandardShipping a owl:Class ; rdfs:subClassOf :Shipment .
+:ExpressShipping a owl:Class ; rdfs:subClassOf :Shipment .
+:InternationalShipping a owl:Class ; rdfs:subClassOf :Shipment .
+
+# 7. Review & subclasses
+:Review a owl:Class .
+:PositiveReview a owl:Class ; rdfs:subClassOf :Review .
+:NeutralReview a owl:Class ; rdfs:subClassOf :Review .
+:NegativeReview a owl:Class ; rdfs:subClassOf :Review .
+
+# 8. Discount & subclasses
+:Discount a owl:Class .
+:PercentageDiscount a owl:Class ; rdfs:subClassOf :Discount .
+:FlatDiscount a owl:Class ; rdfs:subClassOf :Discount .
+:BOGO a owl:Class ; rdfs:subClassOf :Discount .            # Buy-One-Get-One
+
+# 9. Supplier & subclasses
+:Supplier a owl:Class .
+:LocalSupplier a owl:Class ; rdfs:subClassOf :Supplier .
+:InternationalSupplier a owl:Class ; rdfs:subClassOf :Supplier .
+:DropshipSupplier a owl:Class ; rdfs:subClassOf :Supplier .
+
+# 10. Inventory & subclasses
+:Inventory a owl:Class .
+:WarehouseInventory a owl:Class ; rdfs:subClassOf :Inventory .
+:StoreInventory a owl:Class ; rdfs:subClassOf :Inventory .
+:VirtualInventory a owl:Class ; rdfs:subClassOf :Inventory .
+
+# 11. Cart & subclasses
+:Cart a owl:Class .
+:ActiveCart a owl:Class ; rdfs:subClassOf :Cart .
+:AbandonedCart a owl:Class ; rdfs:subClassOf :Cart .
+:SavedCart a owl:Class ; rdfs:subClassOf :Cart .
+
+# 12. Warehouse & subclasses
+:Warehouse a owl:Class .
+:RegionalWarehouse a owl:Class ; rdfs:subClassOf :Warehouse .
+:CrossDock a owl:Class ; rdfs:subClassOf :Warehouse .
+:FulfillmentCenter a owl:Class ; rdfs:subClassOf :Warehouse .
+
+################################################################
+# Object properties
+################################################################
+
+:hasOrder a owl:ObjectProperty ;
+    rdfs:domain :Customer ;
+    rdfs:range :Order .
+
+:containsProduct a owl:ObjectProperty ;
+    rdfs:domain :Order ;
+    rdfs:range :Product .
+
+:madeBySupplier a owl:ObjectProperty ;
+    rdfs:domain :Product ;
+    rdfs:range :Supplier .
+
+:hasShipment a owl:ObjectProperty ;
+    rdfs:domain :Order ;
+    rdfs:range :Shipment .
+
+:hasPayment a owl:ObjectProperty ;
+    rdfs:domain :Order ;
+    rdfs:range :Payment .
+
+:reviewedBy a owl:ObjectProperty ;
+    rdfs:domain :Review ;
+    rdfs:range :Customer .
+
+:reviewsProduct a owl:ObjectProperty ;
+    rdfs:domain :Review ;
+    rdfs:range :Product .
+
+:offersDiscount a owl:ObjectProperty ;
+    rdfs:domain :Supplier ;
+    rdfs:range :Discount .
+
+:appliesDiscount a owl:ObjectProperty ;
+    rdfs:domain :Order ;
+    rdfs:range :Discount .
+
+:hasInventory a owl:ObjectProperty ;
+    rdfs:domain :Product ;
+    rdfs:range :Inventory .
+
+:hasCart a owl:ObjectProperty ;
+    rdfs:domain :Customer ;
+    rdfs:range :Cart .
+
+:storedInWarehouse a owl:ObjectProperty ;
+    rdfs:domain :Inventory ;
+    rdfs:range :Warehouse .
+
+# Derived property: if Customer hasOrder Order and Order containsProduct Product,
+# then Customer purchasedProduct Product (property chain below will infer this).
+:purchasedProduct a owl:ObjectProperty ;
+    rdfs:domain :Customer ;
+    rdfs:range :Product .
+
+# Make some inverse properties to help reasoning
+:orderOf a owl:ObjectProperty ; owl:inverseOf :hasOrder .
+:productInOrder a owl:ObjectProperty ; owl:inverseOf :containsProduct .
+
+################################################################
+# Property chains (OWL 2)
+################################################################
+# hasOrder o containsProduct -> purchasedProduct
+[] a owl:Axiom ;
+   owl:annotatedSource :purchasedProduct ;
+   owl:annotatedProperty owl:propertyChainAxiom ;
+   owl:annotatedTarget ( :hasOrder :containsProduct ) .
+
+################################################################
+# Data properties
+################################################################
+
+:productName a owl:DatatypeProperty ;
+    rdfs:domain :Product ;
+    rdfs:range xsd:string .
+
+:sku a owl:DatatypeProperty ;
+    rdfs:domain :Product ;
+    rdfs:range xsd:string ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .      # SKU unique per product (soft constraint)
+
+:price a owl:DatatypeProperty ;
+    rdfs:domain :Product ;
+    rdfs:range xsd:decimal .
+
+:orderDate a owl:DatatypeProperty ;
+    rdfs:domain :Order ;
+    rdfs:range xsd:dateTime .
+
+:totalAmount a owl:DatatypeProperty ;
+    rdfs:domain :Order ;
+    rdfs:range xsd:decimal .
+
+:deliveryDate a owl:DatatypeProperty ;
+    rdfs:domain :Shipment ;
+    rdfs:range xsd:dateTime .
+
+:paymentAmount a owl:DatatypeProperty ;
+    rdfs:domain :Payment ;
+    rdfs:range xsd:decimal .
+
+:rating a owl:DatatypeProperty ;
+    rdfs:domain :Review ;
+    rdfs:range xsd:integer .
+
+:discountValue a owl:DatatypeProperty ;
+    rdfs:domain :Discount ;
+    rdfs:range xsd:decimal .
+
+:customerName a owl:DatatypeProperty ;
+    rdfs:domain :Customer ;
+    rdfs:range xsd:string .
+
+:supplierName a owl:DatatypeProperty ;
+    rdfs:domain :Supplier ;
+    rdfs:range xsd:string .
+
+:stockQuantity a owl:DatatypeProperty ;
+    rdfs:domain :Inventory ;
+    rdfs:range xsd:integer .
+
+################################################################
+# Inference-friendly Class Definitions (EquivalentClass / Restrictions)
+################################################################
+
+# HighValueOrder: totalAmount >= 500
+:HighValueOrder a owl:Class ;
+    owl:equivalentClass [
+        a owl:Restriction ;
+        owl:onProperty :totalAmount ;
+        owl:someValuesFrom [
+            a rdfs:Datatype ;
+            owl:onDatatype xsd:decimal ;
+            owl:withRestrictions (
+                [ xsd:minInclusive "500"^^xsd:decimal ]
+            )
+        ]
+    ] .
+
+# PremiumCustomer: Customer who hasOrder some HighValueOrder
+:PremiumCustomer owl:equivalentClass [
+    a owl:Class ;
+    owl:intersectionOf ( :Customer [ a owl:Restriction ; owl:onProperty :hasOrder ; owl:someValuesFrom :HighValueOrder ] )
+] .
+
+# OutOfStockProduct: Inventory with stockQuantity <= 0
+:OutOfStockInventory a owl:Class ;
+    owl:equivalentClass [
+        a owl:Restriction ;
+        owl:onProperty :stockQuantity ;
+        owl:someValuesFrom [
+            a rdfs:Datatype ;
+            owl:onDatatype xsd:integer ;
+            owl:withRestrictions (
+                [ xsd:maxInclusive "0"^^xsd:integer ]
+            )
+        ]
+    ] .
+
+# LowStockProduct: Inventory with stockQuantity <= 5
+:LowStockInventory a owl:Class ;
+    owl:equivalentClass [
+        a owl:Restriction ;
+        owl:onProperty :stockQuantity ;
+        owl:someValuesFrom [
+            a rdfs:Datatype ;
+            owl:onDatatype xsd:integer ;
+            owl:withRestrictions (
+                [ xsd:maxInclusive "5"^^xsd:integer ]
+            )
+        ]
+    ] .
+
+# DiscountedOrder: Order that appliesDiscount some Discount
+:DiscountedOrder a owl:Class ;
+    owl:equivalentClass [ a owl:Restriction ; owl:onProperty :appliesDiscount ; owl:someValuesFrom :Discount ] .
+
+################################################################
+# Property characteristics (functional, inverse, etc.)
+################################################################
+:sku a owl:FunctionalProperty .
+:totalAmount a owl:FunctionalProperty .
+:paymentAmount a owl:FunctionalProperty .
+:hasOrder a owl:TransitiveProperty .   # orders can be nested in some architectures (optional)
+
+################################################################
+# Example Individuals
+################################################################
+
+# Customers
+:Alice a :Customer ;
+    :customerName "Alice Johnson" ;
+    :hasOrder :Order_1001 ;
+    :hasCart :Cart_Alice .
+
+:Bob a :Customer ;
+    :customerName "Bob Smith" ;
+    :hasOrder :Order_1002 ;
+    :hasOrder :Order_1003 ;
+    :hasCart :Cart_Bob .
+
+:Guest1 a :GuestCustomer ;
+    :customerName "Guest User 1" .
+
+# Products
+:Laptop_001 a :Electronics ;
+    :productName "UltraLaptop Pro 14" ;
+    :sku "ULP-14-001" ;
+    :price "999.99"^^xsd:decimal ;
+    :madeBySupplier :Supplier_Sony ;
+    :hasInventory :Inventory_Laptop001 .
+
+:TShirt_123 a :Clothing ;
+    :productName "Organic Cotton Tee" ;
+    :sku "TCT-123" ;
+    :price "19.99"^^xsd:decimal ;
+    :madeBySupplier :Supplier_LocalCloth ;
+    :hasInventory :Inventory_TShirt123 .
+
+:Blender_450 a :HomeAppliance ;
+    :productName "BlendAll 450" ;
+    :sku "BND-450" ;
+    :price "79.50"^^xsd:decimal ;
+    :madeBySupplier :Supplier_KitchenCo ;
+    :hasInventory :Inventory_Blender450 .
+
+# Inventories
+:Inventory_Laptop001 a :WarehouseInventory ;
+    :stockQuantity "2"^^xsd:integer ;
+    :storedInWarehouse :RegionalWH_London .
+
+:Inventory_TShirt123 a :StoreInventory ;
+    :stockQuantity "25"^^xsd:integer ;
+    :storedInWarehouse :Store_102 .
+
+:Inventory_Blender450 a :WarehouseInventory ;
+    :stockQuantity "0"^^xsd:integer ;
+    :storedInWarehouse :RegionalWH_Birmingham .
+
+# Suppliers
+:Supplier_Sony a :InternationalSupplier ;
+    :supplierName "Sony International" ;
+    :offersDiscount :Disc_5Perc .
+
+:Supplier_LocalCloth a :LocalSupplier ;
+    :supplierName "Local Cloth Co" .
+
+:Supplier_KitchenCo a :DropshipSupplier ;
+    :supplierName "KitchenCo Dropship" ;
+    :offersDiscount :Disc_Flat10 .
+
+# Orders
+:Order_1001 a :PendingOrder ;
+    :orderDate "2025-07-10T09:30:00"^^xsd:dateTime ;
+    :totalAmount "999.99"^^xsd:decimal ;
+    :containsProduct :Laptop_001 ;
+    :hasPayment :Payment_PP_900 ;
+    :appliesDiscount :Disc_5Perc .
+
+:Order_1002 a :DeliveredOrder ;
+    :orderDate "2025-06-20T13:45:00"^^xsd:dateTime ;
+    :totalAmount "39.98"^^xsd:decimal ;
+    :containsProduct :TShirt_123 ;
+    :containsProduct :TShirt_123 ;   # two tees (repeat modeled simply)
+    :hasShipment :Ship_002 ;
+    :hasPayment :Payment_CC_401 .
+
+:Order_1003 a :ShippedOrder ;
+    :orderDate "2025-08-01T16:00:00"^^xsd:dateTime ;
+    :totalAmount "79.50"^^xsd:decimal ;
+    :containsProduct :Blender_450 ;
+    :hasShipment :Ship_003 ;
+    :hasPayment :Payment_GC_301 ;
+    :appliesDiscount :Disc_Flat10 .
+
+# Payments
+:Payment_PP_900 a :PayPalPayment ;
+    :paymentAmount "999.99"^^xsd:decimal .
+
+:Payment_CC_401 a :CreditCardPayment ;
+    :paymentAmount "39.98"^^xsd:decimal .
+
+:Payment_GC_301 a :GiftCardPayment ;
+    :paymentAmount "79.50"^^xsd:decimal .
+
+# Shipments
+:Ship_002 a :StandardShipping ;
+    :deliveryDate "2025-06-23T11:00:00"^^xsd:dateTime .
+
+:Ship_003 a :InternationalShipping ;
+    :deliveryDate "2025-08-12T09:00:00"^^xsd:dateTime .
+
+# Discounts
+:Disc_5Perc a :PercentageDiscount ;
+    :discountValue "5"^^xsd:decimal .
+
+:Disc_Flat10 a :FlatDiscount ;
+    :discountValue "10"^^xsd:decimal .
+
+# Reviews
+:Review_001 a :PositiveReview ;
+    :rating "5"^^xsd:integer ;
+    :reviewedBy :Alice ;
+    :reviewsProduct :Laptop_001 .
+
+:Review_002 a :NegativeReview ;
+    :rating "2"^^xsd:integer ;
+    :reviewedBy :Bob ;
+    :reviewsProduct :Blender_450 .
+
+# Carts
+:Cart_Alice a :ActiveCart .
+:Cart_Bob a :AbandonedCart .
+
+# Warehouses
+:RegionalWH_London a :RegionalWarehouse .
+:RegionalWH_Birmingham a :FulfillmentCenter .
+:Store_102 a :RegionalWarehouse .
+
+################################################################
+# Expected inferences (examples you will see after running a reasoner)
+################################################################
+
+# 1) Property chain: Because :Alice :hasOrder :Order_1001 and :Order_1001 :containsProduct :Laptop_001,
+#    the reasoner will infer :Alice :purchasedProduct :Laptop_001.
+
+# 2) Premium classification: :Order_1001 has totalAmount 999.99 >= 500 -> classified as :HighValueOrder ;
+#    since Alice hasOrder some HighValueOrder, the reasoner will infer :Alice type :PremiumCustomer.
+
+# 3) Low/Out-of-stock: :Inventory_Blender450 has stockQuantity 0 -> Inventory_Blender450 is an :OutOfStockInventory.
+#    From :Blender_450 :hasInventory :Inventory_Blender450, further rules/queries can find out-of-stock products.
+
+# 4) DiscountedOrder: Orders with appliesDiscount become instances of :DiscountedOrder : e.g. :Order_1001, :Order_1003.
+
+################################################################
+# End of ontology
+################################################################
